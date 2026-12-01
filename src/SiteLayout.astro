@@ -1,0 +1,107 @@
+---
+import { origin, siteName, breadcrumbs, related, brands } from './site.mjs';
+import { escape, icon, categoryLinks, content, searchForm, menu, policyMenu, links, toc } from './html.mjs';
+
+interface Props {
+  page: {
+    path: string;
+    title: string;
+    description: string;
+    kind: string;
+    query?: string;
+    noindex?: boolean;
+  };
+}
+const { page } = Astro.props;
+const canonical = origin + page.path;
+const title = page.kind === 'home' ? '机场百科｜节点线路、订阅套餐与品牌档案' : page.title + '｜' + siteName;
+const description = page.kind === 'home' ? '机场百科提供网络代理术语、节点与线路解释、订阅及流量知识、' + brands.length + ' 家品牌参考档案、客户端知识与价格计算工具，帮助读者理解并比较网络服务。' : page.description;
+const preview = import.meta.env.PUBLIC_SITE_PREVIEW === '1';
+const crumb = breadcrumbs(page);
+const tocItems: { id: string; label: string }[] = toc(page);
+const connected = related(page);
+const scripts = ['search', 'annual', 'traffic', 'compare', 'latency', 'brands'].includes(page.kind);
+const schema: Record<string, unknown>[] = [];
+if (page.kind === 'home') schema.push({ '@type': 'WebSite', name: siteName, url: origin + '/', inLanguage: 'zh-CN', description });
+if (crumb.length > 1) schema.push({ '@type': 'BreadcrumbList', itemListElement: crumb.map((item, i) => ({
+  '@type': 'ListItem', position: i + 1, name: i === 0 ? '首页' : item.title, item: origin + item.path
+})) });
+if (page.kind === 'article') schema.push({
+  '@type': 'TechArticle', headline: page.title, description, mainEntityOfPage: canonical, inLanguage: 'zh-CN',
+  about: { '@type': 'DefinedTerm', name: page.query, url: canonical, inDefinedTermSet: origin + '/wiki/' }
+});
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }).replace(/</g, '\\u003c');
+const tocLinks = tocItems.map((item) => '<a href="#' + escape(item.id) + '">' + escape(item.label) + '</a>').join('');
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta name="robots" content={preview || page.noindex ? 'noindex, follow' : 'index, follow'} />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:type" content={page.kind === 'article' ? 'article' : 'website'} />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:site_name" content={siteName} />
+  <meta property="og:image" content={origin + '/assets/social.png'} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="机场百科博客" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={origin + '/assets/social.png'} />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  {schema.length > 0 && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+  {scripts && <script is:inline type="module" src="/assets/interactions.mjs"></script>}
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至正文</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-logo" href="/"><Fragment set:html={icon('book')} /><span>{siteName}</span></a>
+      <nav class="top-nav" aria-label="主导航" set:html={links(menu)} />
+      <Fragment set:html={searchForm('header-search')} />
+    </div>
+  </header>
+  <div class="site-layout">
+    <aside class="left-rail" aria-label="知识分类">
+      <div class="rail-card">
+        <p class="rail-title">知识分类</p>
+        <nav class="rail-links" aria-label="分类索引" set:html={categoryLinks()} />
+      </div>
+      <div class="rail-card">
+        <p class="rail-title">资料与工具</p>
+        <nav class="rail-links" aria-label="资料与工具" set:html={links([['/wiki/', '术语词典'], ['/clients/', '客户端来源'], ['/research/prices/', '套餐价格研究'], ['/tools/', '实用工具'], ['/search/', '站内搜索']])} />
+      </div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <details class="mobile-nav"><summary>浏览栏目</summary><nav class="rail-links" aria-label="移动栏目" set:html={categoryLinks() + links(menu)} /></details>
+      {crumb.length > 0 && <nav class="breadcrumbs" aria-label="面包屑"><ol>{crumb.map((item, i) =>
+        <li>{i === crumb.length - 1 && page.path === item.path ? <span aria-current="page">{item.title}</span> : <a href={item.path}>{i === 0 ? '首页' : item.title}</a>}</li>)}</ol></nav>}
+      {page.kind !== 'home' && <header class="page-intro"><h1>{page.title}</h1><p>{page.description}</p></header>}
+      {tocItems.length > 0 && <details class="toc-drawer"><summary>本页目录</summary><nav class="rail-links" aria-label="折叠目录" set:html={tocLinks} /></details>}
+      <Fragment set:html={content(page)} />
+    </main>
+    <aside class="right-rail" aria-label="目录与关联阅读">
+      {tocItems.length > 0 && <div class="rail-card"><p class="rail-title">本页目录</p><nav class="rail-links" aria-label="本页目录" set:html={tocLinks} /></div>}
+      <div class="rail-card">
+        <p class="rail-title">{connected.length > 0 ? '关联阅读' : '常用入口'}</p>
+        <nav class="rail-links" aria-label="关联阅读" set:html={links(connected.length > 0 ? connected.slice(0, 4).map((item) => [item.path, item.title]) : [
+          ['/wiki/basics/what-is-airport/', '机场是什么'], ['/wiki/network/latency/', '怎样理解节点延迟'], ['/research/prices/', '参考套餐价格'], ['/editorial-policy/', '来源与编辑政策']
+        ])} />
+      </div>
+    </aside>
+  </div>
+  <footer class="site-footer"><div class="footer-inner">
+    <div><a class="brand-logo" href="/"><Fragment set:html={icon('book')} /><span>{siteName}</span></a><p>网络代理与订阅知识库</p></div>
+    <nav class="footer-links" aria-label="站点政策" set:html={links(policyMenu)} />
+  </div></footer>
+</body>
+</html>

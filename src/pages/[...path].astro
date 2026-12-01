@@ -1,0 +1,11 @@
+---
+import Layout from '../SiteLayout.astro';
+import { pages } from '../site.mjs';
+
+export function getStaticPaths() {
+  return pages.map((page) => ({ params: { path: page.path.slice(1, -1) || undefined }, props: { page } }));
+}
+
+const { page } = Astro.props;
+---
+<Layout page={page} />

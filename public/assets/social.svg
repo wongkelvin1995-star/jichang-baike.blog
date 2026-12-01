@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="机场百科博客">
+<rect width="1200" height="630" fill="#14263b"/><rect x="92" y="85" width="1016" height="460" rx="32" fill="#204476"/>
+<path d="M140 180q100-55 200 0v200q-100-55-200 0z M340 180q100-55 200 0v200q-100-55-200 0z" fill="none" stroke="#bcf5eb" stroke-width="9" stroke-linejoin="round"/>
+<text x="615" y="301" font-family="system-ui, sans-serif" font-size="70" fill="#fff">机场百科</text>
+<text x="618" y="377" font-family="system-ui, sans-serif" font-size="33" fill="#d9e9fa">jichang-baike.blog</text></svg>

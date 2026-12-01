@@ -1,0 +1,10 @@
+node_modules/
+.astro/
+dist/
+dist-preview/
+test-results/
+.env*
+!.env.example
+indexnow-local.json
+jichang-baike-dist.zip
+jichang-baike-source.zip
