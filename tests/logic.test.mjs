@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { annualCost, trafficEstimate, latencyRead, numeric, searchEntries, matchesPlan } from '../public/assets/logic.mjs';
+import { annualCost, trafficEstimate, latencyRead, numeric, searchEntries, findLineAnswer, matchesPlan } from '../public/assets/logic.mjs';
+import { lineQuestions } from '../src/line-questions.mjs';
 
 test('decimal parsing and invalid input', () => {
   for (const value of ['', ' ', '-1', 'NaN', 'Infinity', '0x20', null, Infinity]) assert.equal(numeric(value), null);
@@ -36,6 +37,15 @@ test('Chinese aliases and scoped empty search', () => {
   assert.deepEqual(searchEntries([a], '延迟'), []);
   assert.deepEqual(searchEntries([a], '', 'brands'), [a]);
   assert.deepEqual(searchEntries([a], '星岛', 'traffic'), []);
+});
+test('search matches terms across public body text with mixed punctuation', () => {
+  const profile = { title: '灵动云', terms: [], description: '', group: 'brands', body: '穿云年包每月 70 GB；优惠码 ld888。' };
+  assert.deepEqual(searchEntries([profile], '穿云，７０ＧＢ / ld888'), [profile]);
+  assert.deepEqual(searchEntries([profile], '穿云 不存在'), []);
+});
+test('line answers use topic terms and leave unknown questions unanswered', () => {
+  assert.equal(findLineAnswer(lineQuestions, '请问 ＩＥＰＬ 和 IPLC 有什么区别？')?.[0], 'iepl-iplc');
+  assert.equal(findLineAnswer(lineQuestions, '查一下苹果派'), null);
 });
 test('plan filters exclude unknown data, starting prices, foreign currencies and quota', () => {
   const plan = { kind: 'periodic', currency: 'CNY', period: '12', price: '99', gb: '100' };

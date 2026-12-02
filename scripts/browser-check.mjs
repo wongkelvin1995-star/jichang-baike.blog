@@ -97,6 +97,27 @@ try {
   await page.locator('[data-site-search] [name="q"]').press('Enter');
   await page.getByText('没有匹配结果。').waitFor();
 
+  await page.goto(base + '/');
+  const heroSearch = page.locator('.hero-search input');
+  await heroSearch.fill('穿云，70GB');
+  await heroSearch.press('Enter');
+  const lingdong = page.locator('[data-search-results] a[href="/brands/lingdong/"]');
+  await lingdong.waitFor();
+  await page.locator('[data-site-search] select[name="group"]').selectOption('brands');
+  await page.waitForURL('**/search/?*group=brands');
+  await page.reload();
+  await lingdong.waitFor();
+
+  await page.goto(base + '/tools/ai-qa/');
+  await page.getByRole('button', { name: 'IEPL 和 IPLC 有什么区别？' }).click();
+  await page.locator('[data-ask-answer]').getByText('国际以太网专线', { exact: false }).waitFor();
+  await page.locator('[data-ask-answer]').getByRole('link', { name: '查看原问答' }).click();
+  assert.match(page.url(), /\/wiki\/network\/line-qa\/#iepl-iplc$/);
+  await page.goto(base + '/tools/ai-qa/');
+  await page.locator('[data-ask] input').fill('https://example.com/sub');
+  await page.getByRole('button', { name: '查找答案' }).click();
+  await page.getByText('请移除链接，再用文字描述问题。').waitFor();
+
   const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const plainPage = await plain.newPage();
   for (const route of routes) {

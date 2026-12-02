@@ -33,26 +33,41 @@ export function latencyRead(rtt, jitter, loss, context) {
 }
 
 const normalized = (text) => String(text ?? '').normalize('NFKC').toLocaleLowerCase('zh-CN').trim();
-const compact = (text) => normalized(text).replace(/[\s·—–、，,/]+/g, '');
+const compact = (text) => normalized(text).replace(/[^\p{L}\p{N}]+/gu, '');
 
 export function searchEntries(entries, query, group = '') {
-  const words = normalized(query).split(/\s+/).filter(Boolean).map(compact).filter(Boolean);
+  const words = [...new Set(normalized(query).match(/[\p{L}\p{N}]+/gu) ?? [])];
+  const phrase = words.join('');
   if (!words.length && !group) return [];
   return entries.map((entry) => {
     if (group && entry.group !== group) return null;
     const title = compact(entry.title);
-    const aliases = compact(entry.terms.join(' '));
+    const aliases = entry.terms.map(compact);
     const notes = compact(entry.description);
-    let relevance = 0;
+    const body = compact(entry.body);
+    let relevance = phrase && title === phrase ? 24 : 0;
     for (const word of words) {
       if (title === word) relevance += 12;
       else if (title.includes(word)) relevance += 6;
-      else if (aliases.includes(word)) relevance += 4;
-      else if (notes.includes(word)) relevance += 1;
+      else if (aliases.some((alias) => alias.includes(word))) relevance += 4;
+      else if (notes.includes(word)) relevance += 2;
+      else if (body.includes(word)) relevance += 1;
       else return null;
     }
     return { entry, relevance };
   }).filter(Boolean).sort((a, b) => b.relevance - a.relevance).map(({ entry }) => entry);
+}
+
+export function findLineAnswer(questions, query) {
+  const text = compact(query);
+  if (!text) return null;
+  const ranked = questions.map((item) => {
+    const [, question, keywords] = item;
+    const score = keywords.split(' ').map(compact).filter((term) => term && text.includes(term))
+      .reduce((sum, term) => sum + term.length, 0);
+    return { item, score: compact(question) === text ? Infinity : score };
+  }).sort((a, b) => b.score - a.score);
+  return ranked[0]?.score >= 2 ? ranked[0].item : null;
 }
 
 export function matchesPlan(plan, { period = '', minGB = null, maxPrice = null } = {}) {

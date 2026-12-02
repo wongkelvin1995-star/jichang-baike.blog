@@ -20,7 +20,7 @@ const preview = import.meta.env.PUBLIC_SITE_PREVIEW === '1';
 const crumb = breadcrumbs(page);
 const tocItems: { id: string; label: string }[] = toc(page);
 const connected = related(page);
-const scripts = ['search', 'annual', 'traffic', 'compare', 'latency', 'brands'].includes(page.kind);
+const scripts = ['search', 'annual', 'traffic', 'compare', 'latency', 'brands', 'ai-qa'].includes(page.kind);
 const schema: Record<string, unknown>[] = [];
 if (page.kind === 'home') schema.push({ '@type': 'WebSite', name: siteName, url: origin + '/', inLanguage: 'zh-CN', description });
 if (crumb.length > 1) schema.push({ '@type': 'BreadcrumbList', itemListElement: crumb.map((item, i) => ({

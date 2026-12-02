@@ -1,9 +1,10 @@
 import { articles, brands, byPath, category, related } from './site.mjs';
+import { lineQuestions } from './line-questions.mjs';
 
 export const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 export const icon = (id) => '<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#' + escape(id) + '"></use></svg>';
 export const categoryLinks = () => category.map((c) => '<a href="' + c.path + '">' + icon(c.icon) + escape(c.title) + '</a>').join('');
-export const menu = [['/wiki/', '知识百科'], ['/brands/', '品牌档案'], ['/research/', '价格研究'], ['/tools/', '实用工具']];
+export const menu = [['/wiki/', '知识百科'], ['/brands/', '品牌档案'], ['/research/', '价格研究'], ['/tools/', '实用工具'], ['/tools/ai-qa/', 'AI 问答']];
 export const policyMenu = [['/about/', '关于本站'], ['/editorial-policy/', '编辑政策'], ['/disclosure/', '推广说明'], ['/privacy/', '隐私政策'], ['/contact/', '联系纠错']];
 export const links = (items) => items.map(([path, title]) => '<a href="' + escape(path) + '">' + escape(title) + '</a>').join('');
 const list = (items) => '<ul class="card-list">' + items.map((a) => '<li><a href="' + escape(a.path) + '">' + escape(a.title) + '</a></li>').join('') + '</ul>';
@@ -48,7 +49,7 @@ export function searchForm(className = '') {
 
 function home(page) {
   const intro = paths(['/wiki/basics/what-is-airport/', '/wiki/network/relay-direct/', '/wiki/traffic/annual-price/']);
-  const highlights = paths(['/wiki/network/iepl-iplc/', '/wiki/protocols/subscription-security/', '/wiki/diagnostics/speedtest/']);
+  const highlights = paths(['/wiki/network/line-qa/', '/wiki/network/iepl-iplc/', '/wiki/diagnostics/speedtest/']);
   return '<section class="hero" aria-labelledby="page-title"><div class="hero-copy"><h1 id="page-title">' + escape(page.title) +
     '</h1><p>' + escape(page.description) + '</p>' + searchForm('hero-search') +
     '<div class="hero-links"><a href="/wiki/basics/what-is-airport/">机场是什么</a><a href="/wiki/network/latency/">节点延迟</a><a href="/tools/annual-cost/">年付折月</a></div></div>' +
@@ -247,7 +248,7 @@ export function content(page) {
     case 'home': return home(page);
     case 'wiki': return category.map((c) => '<section id="' + c.id + '">' + sectionHeading(c.title, c.id + '-title', c.path, '查看分类') + '<p>' +
       escape(c.description) + '</p>' + list(articles.filter((a) => a.path.startsWith(c.path))) + '</section>').join('');
-    case 'category': return '<section><h2>本类词条</h2>' + articleCards(articles.filter((a) => a.path.startsWith(page.path))) +
+    case 'category': return '<section><h2>本类词条</h2>' + articleCards(articles.filter((a) => a.path.startsWith(page.path)).concat(page.id === 'network' ? paths(['/wiki/network/line-qa/']) : [])) +
       '</section><section><h2>继续浏览</h2>' + cards(category.filter((c) => c.id !== page.id)) + '</section>';
     case 'article': return '<article>' + prose(page.sections) + (page.faq?.length ? faq(page.faq) : '') + sources(page.sources) +
       '<section id="related"><h2>相关词条</h2><p>沿本分类或文中相关概念，继续核对背景、测量口径和使用条件。</p>' +
@@ -265,6 +266,21 @@ export function content(page) {
       '</div>' + cards(paths(['/wiki/clients/', '/wiki/protocols/sing-box-mihomo/']));
     case 'tools': return toolCards() + prose([{ title: '选对计算口径', paragraphs: ['年度付款和按月出账是两个不同概念。流量工具使用理论速率，套餐工具读取参考记录，延迟工具解释你输入的观测条件。'] }]);
     case 'annual': case 'traffic': case 'compare': case 'latency': return tool(page);
+    case 'ai-qa': return '<section class="tool-card"><h2>输入你的问题</h2><p>本地问答按关键词匹配本站已整理的答案和资料。提问在浏览器中处理，请勿粘贴订阅链接。</p>' +
+      '<form data-ask><label>你的问题<input name="question" required maxlength="180" placeholder="例如：为什么晚高峰会变慢？"></label><button type="submit">查找答案</button></form>' +
+      '<div class="actions" data-question-examples><button type="button" class="secondary">IEPL 和 IPLC 有什么区别？</button>' +
+      '<button type="button" class="secondary">如何验证全程专线？</button><button type="button" class="secondary">怎么看 p95 延迟？</button></div>' +
+      '<p data-ask-status role="status"></p><div class="prose" data-ask-answer></div></section>' +
+      '<section><h2>浏览问卷与答案</h2><p><a href="/wiki/network/line-qa/">机场专线深度问答与选购问卷</a></p></section>';
+    case 'line-qa': return '<section class="prose"><h2>专线验收问卷与参考答案</h2><p>先带着自己的套餐和使用条件做判断，再展开答案。建议记下接入运营商、目标地址、时段和套餐版本。</p>' +
+      lineQuestions.map(([id, question, , answer, path]) => '<details id="' + id + '"><summary>' + escape(question) + '</summary><p>' + escape(answer) +
+        '</p><p><a href="' + path + '">查看关联词条</a></p></details>').join('') + '</section>' +
+      '<section class="prose"><h2>情景练习</h2><details><summary>套餐称 1 Gbps，晚高峰连接失败 3 次。先问带宽还是先记失败？</summary><p>两项都记。先核实 1 Gbps 的交付范围，再记录失败次数和总样本数，另测成功连接的实际吞吐。</p></details>' +
+      '<details><summary>两次测速分别用不同运营商和节点，能按数值给专线排名吗？</summary><p>先固定目标、设备和测速方式，再对同套餐做换接入网络实验。原记录保留为各自条件下的观测。</p></details>' +
+      '<details><summary>两个年付套餐的月额相同，其中一个常用节点按 2 倍计费，怎么比较？</summary><p>先核对倍率适用范围。若用量都在 2 倍节点上，同等配额可覆盖的实际传输量约减半，再比较总价、续费与其他权益。</p></details></section>' +
+      sources([['MEF 7.4 以太网服务属性', 'https://www.mef.net/wp-content/uploads/2020/12/MEF-7.4.pdf'],
+        ['RFC 2681 往返延迟', 'https://www.rfc-editor.org/rfc/rfc2681.html'], ['RFC 6349 TCP 吞吐测试框架', 'https://www.rfc-editor.org/rfc/rfc6349.html']]) +
+      '<p><a href="/tools/ai-qa/">还有问题？试试机场百科 AI 问答</a></p>';
     case 'search': return '<div class="search-tools"><form role="search" data-site-search><label>关键词<input name="q" type="search" maxlength="120" placeholder="例如 订阅安全"></label>' +
       select('查阅范围', 'group', [['', '全部分类'], ...category.map((c) => [c.id, c.title]), ['brands', '品牌档案'], ['site', '站点与工具']]) +
       '<button type="submit">搜索</button></form></div><p data-search-status aria-live="polite">可以输入术语或选择一个分类。</p><ul class="search-results card-list" data-search-results></ul>' +

@@ -24,6 +24,8 @@ const fixed = [
   ['/tools/traffic-estimator/', '流量估算器', '按平均传输速率和时长估算理论 GB/GiB，支持不同速率和时间单位。', '流量估算器', 'traffic'],
   ['/tools/package-compare/', '机场套餐比较工具', '按同周期筛选参考套餐，单列一次性流量包，区分月额度和总价。', '机场套餐比较工具', 'compare'],
   ['/tools/latency-reader/', '延迟测试结果解读', '填写 RTT、抖动、丢包和测试条件，理解网络样本的含义与局限。', '延迟测试结果解读', 'latency'],
+  ['/tools/ai-qa/', '机场百科 AI 问答', '按自然语言提问，查找机场专线、节点、套餐和客户端的站内答案与资料来源。', '机场百科AI问答', 'ai-qa'],
+  ['/wiki/network/line-qa/', '机场专线深度问答与选购问卷', '从 IEPL、IPLC、BGP 到线路验收、带宽、SLA 和流量倍率，附逐题答案及判断练习。', '机场专线深度问答', 'line-qa'],
   ['/search/', '站内搜索', '搜索机场品牌、别名、术语，或按知识分类筛选。', '站内搜索', 'search'],
   ['/about/', '关于机场百科', '机场百科的内容范围、知识结构和运营信息。', '关于机场百科', 'policy'],
   ['/editorial-policy/', '编辑与核验政策', '了解文章来源、价格资料核对、网络测试环境记录与更正方法。', '机场百科编辑政策', 'policy'],
@@ -82,13 +84,17 @@ export function related(page) {
   return [...ids].map((path) => byPath.get(path)).filter((item) => item !== undefined).slice(0, 8);
 }
 
-export function searchIndex() {
+export function searchIndex(renderContent) {
   return pages.filter((page) => !['search', 'missing'].includes(page.kind)).map((page) => ({
     title: page.kind === 'brand' ? page.brand.name : page.title,
     path: page.path,
     description: page.description,
-    terms: [page.query, ...(page.aliases ?? []), ...(page.sections ?? []).map((section) => section.title)].filter(Boolean),
-    group: page.category?.id ?? (page.kind === 'category' ? page.id : page.kind === 'brand' ? 'brands' : 'site')
+    terms: [page.query, ...(page.aliases ?? []), page.brand?.displayName, ...(page.sections ?? []).map((section) => section.title)].filter(Boolean),
+    body: renderContent(page).replace(/<[^>]+>/g, '\n')
+      .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ({
+        '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'"
+      })[entity]).replace(/\n{2,}/g, '\n').trim(),
+    group: page.category?.id ?? (page.kind === 'line-qa' ? 'network' : page.kind === 'category' ? page.id : page.kind === 'brand' ? 'brands' : 'site')
   }));
 }
 

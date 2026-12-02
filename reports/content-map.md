@@ -15,6 +15,8 @@
 | 流量估算器 | /tools/traffic-estimator/ | 流量估算器 | 0 | 构建验收 | 主词/URL 唯一 |
 | 机场套餐比较工具 | /tools/package-compare/ | 机场套餐比较工具 | 0 | 构建验收 | 主词/URL 唯一 |
 | 延迟测试结果解读 | /tools/latency-reader/ | 延迟测试结果解读 | 0 | 构建验收 | 主词/URL 唯一 |
+| 机场百科AI问答 | /tools/ai-qa/ | 机场百科 AI 问答 | 0 | 构建验收 | 主词/URL 唯一 |
+| 机场专线深度问答 | /wiki/network/line-qa/ | 机场专线深度问答与选购问卷 | 0 | 构建验收 | 主词/URL 唯一 |
 | 站内搜索 | /search/ | 站内搜索 | 0 | noindex | 主词/URL 唯一 |
 | 关于机场百科 | /about/ | 关于机场百科 | 0 | 构建验收 | 主词/URL 唯一 |
 | 机场百科编辑政策 | /editorial-policy/ | 编辑与核验政策 | 0 | 构建验收 | 主词/URL 唯一 |
